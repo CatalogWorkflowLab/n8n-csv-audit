@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src data:">
+<title>Проверка прайса · Catalog Workflow Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f4;color:#122f2b;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}button,select,input{font:inherit;color:inherit}button,select,a{touch-action:manipulation}button,a{cursor:pointer}button,a,select{transition:background .14s,border-color .14s}button{border:0;background:none;padding:0}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #eb883d;outline-offset:3px}a{color:#125d50;text-underline-offset:3px}svg{width:19px;height:19px;vertical-align:middle;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}[hidden]{display:none!important}
+main,header,footer{width:min(1050px,92%);margin:auto}header,.row,.brand,.act,.langs,.tools,.scope,.right,footer{display:flex;align-items:center}header,footer,.row{justify-content:space-between;gap:14px}header{padding:22px 0;border-bottom:1px solid #d7e1da}.brand{font-weight:720;letter-spacing:-.45px;gap:10px;font-size:17px}.brand svg{width:35px;height:35px}.langs{background:#e3eae5;border-radius:10px;padding:3px}.langs button{font-size:13px;min-width:44px;border-radius:7px;padding:7px 10px;font-weight:650}.langs [aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #19362a1c}
+h1,h2,p{margin:0}h1{font-size:clamp(31px,5vw,45px);line-height:1.13;letter-spacing:-.048em;font-weight:710}h2{font-size:18px;letter-spacing:-.35px}
+.intro{padding:32px 0 23px;flex-wrap:wrap}.intro p{max-width:700px;margin-top:8px;color:#506660;font-size:16px}.act{gap:8px;justify-content:center;min-height:43px;background:white;border:1px solid #cddbd3;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:620;text-decoration:none}.act:hover{border-color:#6b9587;background:#f3f9f5}.act.primary{background:#076557;color:white;border:1px solid transparent;font-size:15px;padding:13px 20px}.act.primary:hover{background:#064f44}.act:disabled{opacity:.45;cursor:default}
+#drop{border:1px dashed #a7bfb2;background:#e9f2eb;border-radius:15px;padding:18px 21px;display:flex;align-items:center;flex-wrap:wrap;gap:14px}#drop.drag{outline:3px solid #0f8a72;background:#d9efe2}.file{min-width:0;flex:1 1 240px}.file p,.note,.details,footer,.small{color:#536861;font-size:13px}.file h2{overflow-wrap:anywhere}.file-icon{height:44px;width:39px;color:#0e7060}.right,.tools{gap:9px;flex-wrap:wrap}.plain{text-decoration:underline;text-underline-offset:4px;font-size:14px;font-weight:550;color:#15584d;padding:6px}.plain:hover{color:#071e1b}.note{display:flex;gap:6px;align-items:flex-start;margin:11px 0 21px}.note svg{width:16px;color:#1c705e}#options{display:flex;gap:14px;flex-wrap:wrap;margin:15px 0 0}#options label{flex:1 1 155px;min-width:0;font-size:13px;font-weight:620}select{display:block;width:100%;max-width:100%;margin-top:4px;border-radius:8px;padding:9px;background:white;border:1px solid #bdcfc7;font-weight:450;font-size:14px}.panel{background:#fff;border:1px solid #dbe4dd;border-radius:16px;box-shadow:0 4px 16px #18332204;overflow:hidden}.summary{padding:19px 22px;align-items:center;flex-wrap:wrap}.summary h2{font-size:22px;line-height:1.25}.summary p{font-size:14px;color:#566b65;padding-top:5px}.scope{gap:21px;padding:0 22px;flex-wrap:wrap}.scope button{position:relative;font-size:14px;padding:10px 0 13px;font-weight:590;color:#546a64}.scope button[aria-pressed=true]{color:#005c50}.scope button[aria-pressed=true]:after{content:'';position:absolute;left:0;bottom:0;right:0;height:3px;background:#137463;border-radius:3px}.scope b{font-weight:670;padding:1px 6px;background:#edf2f0;margin-left:5px;border-radius:5px;font-size:12px}.scope button:first-child b{background:#fff0d9;color:#884208}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;table-layout:fixed}td,th{padding:12px 15px;vertical-align:middle;border-top:1px solid #e8eeea;overflow-wrap:anywhere}td:first-child,th:first-child{padding-left:22px;width:12%;color:#60736d}td:nth-child(2),td:nth-child(3){font-family:ui-monospace,Consolas,monospace;font-size:14px}th:nth-child(2){width:22%}th:nth-child(3){width:19%}th{font-size:12px;color:#546a61;font-weight:650;background:#f5f8f6}.flag{font-size:13px;line-height:1.35;padding:4px 9px;display:inline-flex;align-items:center;gap:6px;border-radius:7px;font-weight:570;background:#ffefcd;color:#814605;margin:1px 4px 1px 0}.flag:before{content:'';width:6px;height:6px;flex-shrink:0;background:currentColor;border-radius:50%}.flag.good{background:#def4e9;color:#106349}.flag.bad{background:#fce9e5;color:#a23923}.pager{padding:11px 22px;display:flex;gap:13px;align-items:center;justify-content:flex-end;border-top:1px solid #e4ebe7;font-size:14px}#empty,#error{padding:20px 22px}#error{border:1px solid #edb5a9;background:#fff3f0;border-radius:10px;color:#843321}.details{margin:11px 0 20px}.automation{display:flex;align-items:center;justify-content:space-between;gap:15px;background:#103e37;color:white;border-radius:15px;padding:20px 23px;flex-wrap:wrap}.automation p{color:#cae4dc;max-width:620px;font-size:14px;margin-top:4px}.automation .act{color:#135c4c}.automation .row{flex-wrap:wrap}footer{padding:19px 0 32px;flex-wrap:wrap}
+@media(max-width:700px){header{padding:13px 0}.brand{font-size:15px}.brand svg{width:29px;height:29px}.langs button{min-width:34px;padding:5px 8px}.intro{padding:22px 0 16px}.intro p{font-size:14px}.intro .act{width:100%;padding:11px 14px}#drop{padding:13px;gap:8px 12px}.file{flex:1 1 185px}.file h2{font-size:15px}.file-icon{height:34px;width:27px}.file p{font-size:12px}.note{font-size:12px;margin-bottom:14px}.summary{padding:15px 13px 5px;gap:12px}.summary h2{font-size:19px}.summary p{font-size:13px}.tools{width:100%;gap:8px}.tools .act{flex:1;padding:9px 6px;min-height:40px;font-size:13px}.scope{gap:6px 13px;padding:5px 13px 0}.scope button{font-size:13px}.scope b{margin-left:4px;padding:1px 4px}.act svg{width:17px}.flag{font-size:12px;padding:4px 6px;gap:4px;margin:2px 0}.flag:before{display:none}td,th,td:first-child,th:first-child{padding:9px 5px;font-size:12px}td:nth-child(2),td:nth-child(3){font-size:12px}td:first-child,th:first-child{padding-left:10px;width:10%}th:nth-child(2){width:21%}th:nth-child(3){width:20%}th:last-child,td:last-child{padding-right:9px}.automation{padding:16px}.automation .act{width:100%}#options{gap:8px}.pager{padding:9px 10px}.details{font-size:12px}footer{gap:9px}}
+</style>
+</head>
+<body>
+<!--
+MIT License
+
+Copyright (c) 2026 CatalogWorkflowLab
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="file" viewBox="0 0 34 40"><path d="M6 2h14l9 9v26H5V2Z M20 2v10h9M10 19h14m-14 6h14m-14 6h14m-9-12v12"/></symbol></defs></svg>
+<header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="0" y="0" width="36" height="36" fill="#096656" rx="10" stroke="none"/><path d="M9 11h17M9 18h9M9 25h7" stroke="#fff" stroke-width="2.5"/><path d="m21 23 3 3 5-7" stroke="#ffcc61" stroke-width="2.7"/></svg>Catalog Workflow Lab</div>
+<div class="langs"><button id="ru" lang="ru">RU</button><button id="en" lang="en">EN</button></div></header>
+<main>
+<div class="row intro"><div><h1 data-t="title"></h1><p data-t="tag"></p></div>
+<button class="act primary" id="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></svg><span data-t="upload"></span></button><input type="file" accept=".csv,text/csv" id="source" hidden></div>
+<div id="drop"><svg class="file-icon" aria-hidden="true"><use href="#file"/></svg><div class="file"><h2 id="name"></h2><p id="fileinfo"></p></div><button class="plain" id="sample" data-t="sample"></button></div>
+<div id="options" hidden><label><span data-t="skuLabel"></span><select id="sku"></select></label><label><span data-t="priceLabel"></span><select id="price"></select></label><label><span data-t="sep"></span><select id="decimal"><option value="." data-t="point"></option><option value="," data-t="comma"></option></select></label></div>
+<div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span data-t="privacy"></span></div>
+<div id="error" role="alert" hidden></div>
+<section class="panel" id="result"><div class="summary row"><div><h2 id="summary" aria-live="polite"></h2><p id="insight"></p></div>
+<div class="tools"><button class="act" id="save"><svg aria-hidden="true"><use href="#down"/></svg><span data-t="report"></span></button><button class="act" id="allcsv"><svg aria-hidden="true"><use href="#down"/></svg><span data-t="allcsv"></span></button></div></div>
+<div id="filters" class="scope"><button id="flagged"></button><button id="all"></button><button id="ok"></button></div>
+<table><thead><tr><th>№</th><th data-t="sku"></th><th data-t="price"></th><th data-t="finding"></th></tr></thead><tbody id="rows"></tbody></table><div id="empty" hidden></div>
+<div class="pager" id="pager"><button class="act" id="prev">←</button><span id="position"></span><button class="act" id="next">→</button></div></section>
+<p class="details" id="details"></p>
+<aside class="automation"><div><h2 data-t="automate"></h2><p data-t="about"></p></div><button class="act" id="export"><svg aria-hidden="true"><use href="#down"/></svg><span data-t="workflow"></span></button></aside>
+</main>
+<footer><span>Catalog Workflow Lab · MIT</span><a href="https://github.com/CatalogWorkflowLab/n8n-csv-audit" target="_blank" rel="noreferrer" data-t="github"></a></footer>
+<script>
+'use strict';
+function engine($input,parserOnly=false){
+  if(parserOnly) return parseCsv;
+// n8n Code node, mode: Run Once for All Items. No external packages or API calls.
+const DEMO_CSV = 'SKU,price,name\nC-3,7,First\nC-3,8,Changed';
+const items = $input.all();
+if (items.length !== 1) throw new Error('Pass one input item with the entire CSV as text.');
+const item = items[0];
+if (item.binary && Object.keys(item.binary).length) {
+  throw new Error('Convert the file to text in the csv field before running the audit.');
+}
+const demo = item.json && Object.keys(item.json).length === 0;
+const inputCsv = demo ? DEMO_CSV : item.json?.csv;
+if (typeof inputCsv !== 'string') throw new Error('Set the top-level field csv to a string.');
+const prefix = demo ? 'demo-' : '';
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [], field = '', quoted = false, afterQuote = false;
+  text = text.replace(/^\uFEFF/, '');
+  let commaCount = 0, semicolonCount = 0, headerQuoted = false;
+  for (let i = 0; i < text.length && text[i] !== '\n' && text[i] !== '\r'; i++) {
+    if (text[i] === '"') {
+      if (headerQuoted && text[i + 1] === '"') i++;
+      else headerQuoted = !headerQuoted;
+    } else if (!headerQuoted && text[i] === ',') commaCount++;
+    else if (!headerQuoted && text[i] === ';') semicolonCount++;
+  }
+  const delimiter = semicolonCount > commaCount ? ';' : ',';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') { quoted = false; afterQuote = true; }
+      else field += c;
+    } else if (afterQuote) {
+      if (c === delimiter) { row.push(field); field = ''; afterQuote = false; }
+      else if (c === '\n' || c === '\r') {
+        row.push(field); rows.push(row); row = []; field = ''; afterQuote = false;
+        if (c === '\r' && text[i + 1] === '\n') i++;
+      } else if (c !== ' ' && c !== '\t') throw new Error(`Unexpected character after quote at offset ${i}`);
+    } else {
+      if (c === '"') {
+        if (field !== '') throw new Error(`Unexpected quote at offset ${i}`);
+        quoted = true;
+      } else if (c === delimiter) { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        row.push(field); rows.push(row); row = []; field = '';
+        if (c === '\r' && text[i + 1] === '\n') i++;
+      } else field += c;
+    }
+  }
+  if (quoted) throw new Error('Unclosed quoted field');
+  if (field !== '' || row.length || afterQuote) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+function csvCell(value) {
+  const s = String(value ?? '');
+  // Spreadsheet-viewing output only: make formula-like cells text. The input is unchanged.
+  const formulaLike = /^[\u0000-\u0020]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/u.test(s);
+  const output = formulaLike ? '\t' + s : s;
+  return formulaLike || /[",\r\n]/.test(output) ? '"' + output.replace(/"/g, '""') + '"' : output;
+}
+function toCsv(rows) { return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n'; }
+function normalizedPrice(value) {
+  const s = value.trim();
+  if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(s)) return null;
+  const [whole, fraction = ''] = s.split('.');
+  return `${whole}.${(fraction + '00').slice(0, 2)}`;
+}
+
+const parsed = parseCsv(inputCsv);
+if (!parsed.length) throw new Error('CSV is empty');
+const headers = parsed[0];
+const keys = headers.map(h => h.trim().toLowerCase());
+if (new Set(keys).size !== headers.length) throw new Error('Duplicate header');
+if (keys.includes('issues') || keys.includes('source_row')) {
+  throw new Error('Reserved header: rename source_row or issues in the input CSV.');
+}
+const skuIndex = keys.indexOf('sku');
+const priceIndex = keys.indexOf('price');
+if (skuIndex < 0 || priceIndex < 0) throw new Error('Headers SKU and price are required');
+const data = parsed.slice(1).filter(row => !(row.length === 1 && row[0] === ''));
+for (let i = 0; i < data.length; i++) {
+  if (data[i].length !== headers.length) throw new Error(`Column count mismatch on data row ${i + 2}`);
+}
+const groups = new Map();
+const records = data.map((row, i) => {
+  const sku = row[skuIndex].trim();
+  const price = normalizedPrice(row[priceIndex]);
+  const record = { row, rowNumber: i + 2, sku, price, issues: [] };
+  if (!sku) record.issues.push('empty_sku');
+  if (price === null) record.issues.push('invalid_price');
+  if (sku) {
+    if (!groups.has(sku)) groups.set(sku, []);
+    groups.get(sku).push(record);
+  }
+  return record;
+});
+for (const group of groups.values()) {
+  if (group.length < 2) continue;
+  const validPrices = [...new Set(group.map(r => r.price).filter(p => p !== null))];
+  const issue = validPrices.length > 1 ? 'price_conflict' :
+    group.some(r => r.price === null) ? 'duplicate_sku' : 'duplicate_same_price';
+  for (const record of group) record.issues.push(issue);
+}
+const annotated = toCsv([
+  [...headers, 'source_row', 'issues'],
+  ...records.map(r => [...r.row, r.rowNumber, r.issues.join(';')]),
+]);
+const reportRows = records.filter(r => r.issues.length).flatMap(r =>
+  r.issues.map(issue => [r.rowNumber, r.row[skuIndex], r.row[priceIndex], issue]));
+const report = toCsv([['source_row', 'SKU', 'price', 'issue'], ...reportRows]);
+return [
+  { json: { file_name: prefix + 'annotated.csv', csv: annotated, row_count: records.length } },
+  { json: { file_name: prefix + 'report.csv', csv: report, issue_count: reportRows.length } },
+];
+
+}
+const workflow="{\n  \"name\": \"CSV SKU and price audit\",\n  \"nodes\": [\n    {\n      \"parameters\": {},\n      \"id\": \"0e207afa-da5a-4963-a5b3-fafd732360df\",\n      \"name\": \"Manual Trigger\",\n      \"type\": \"n8n-nodes-base.manualTrigger\",\n      \"typeVersion\": 1,\n      \"position\": [\n        0,\n        0\n      ]\n    },\n    {\n      \"parameters\": {\n        \"jsCode\": \"// n8n Code node, mode: Run Once for All Items. No external packages or API calls.\\nconst DEMO_CSV = 'SKU,price,name\\\\nC-3,7,First\\\\nC-3,8,Changed';\\nconst items = $input.all();\\nif (items.length !== 1) throw new Error('Pass one input item with the entire CSV as text.');\\nconst item = items[0];\\nif (item.binary && Object.keys(item.binary).length) {\\n  throw new Error('Convert the file to text in the csv field before running the audit.');\\n}\\nconst demo = item.json && Object.keys(item.json).length === 0;\\nconst inputCsv = demo ? DEMO_CSV : item.json?.csv;\\nif (typeof inputCsv !== 'string') throw new Error('Set the top-level field csv to a string.');\\nconst prefix = demo ? 'demo-' : '';\\n\\nfunction parseCsv(text) {\\n  const rows = [];\\n  let row = [], field = '', quoted = false, afterQuote = false;\\n  text = text.replace(/^\\\\uFEFF/, '');\\n  let commaCount = 0, semicolonCount = 0, headerQuoted = false;\\n  for (let i = 0; i \u003c text.length && text[i] !== '\\\\n' && text[i] !== '\\\\r'; i++) {\\n    if (text[i] === '\\\"') {\\n      if (headerQuoted && text[i + 1] === '\\\"') i++;\\n      else headerQuoted = !headerQuoted;\\n    } else if (!headerQuoted && text[i] === ',') commaCount++;\\n    else if (!headerQuoted && text[i] === ';') semicolonCount++;\\n  }\\n  const delimiter = semicolonCount > commaCount ? ';' : ',';\\n  for (let i = 0; i \u003c text.length; i++) {\\n    const c = text[i];\\n    if (quoted) {\\n      if (c === '\\\"' && text[i + 1] === '\\\"') { field += '\\\"'; i++; }\\n      else if (c === '\\\"') { quoted = false; afterQuote = true; }\\n      else field += c;\\n    } else if (afterQuote) {\\n      if (c === delimiter) { row.push(field); field = ''; afterQuote = false; }\\n      else if (c === '\\\\n' || c === '\\\\r') {\\n        row.push(field); rows.push(row); row = []; field = ''; afterQuote = false;\\n        if (c === '\\\\r' && text[i + 1] === '\\\\n') i++;\\n      } else if (c !== ' ' && c !== '\\\\t') throw new Error(`Unexpected character after quote at offset ${i}`);\\n    } else {\\n      if (c === '\\\"') {\\n        if (field !== '') throw new Error(`Unexpected quote at offset ${i}`);\\n        quoted = true;\\n      } else if (c === delimiter) { row.push(field); field = ''; }\\n      else if (c === '\\\\n' || c === '\\\\r') {\\n        row.push(field); rows.push(row); row = []; field = '';\\n        if (c === '\\\\r' && text[i + 1] === '\\\\n') i++;\\n      } else field += c;\\n    }\\n  }\\n  if (quoted) throw new Error('Unclosed quoted field');\\n  if (field !== '' || row.length || afterQuote) { row.push(field); rows.push(row); }\\n  return rows;\\n}\\n\\nfunction csvCell(value) {\\n  const s = String(value ?? '');\\n  // Spreadsheet-viewing output only: make formula-like cells text. The input is unchanged.\\n  const formulaLike = /^[\\\\u0000-\\\\u0020]*[=+\\\\-@\\\\uFF1D\\\\uFF0B\\\\uFF0D\\\\uFF20]/u.test(s);\\n  const output = formulaLike ? '\\\\t' + s : s;\\n  return formulaLike || /[\\\",\\\\r\\\\n]/.test(output) ? '\\\"' + output.replace(/\\\"/g, '\\\"\\\"') + '\\\"' : output;\\n}\\nfunction toCsv(rows) { return rows.map(row => row.map(csvCell).join(',')).join('\\\\r\\\\n') + '\\\\r\\\\n'; }\\nfunction normalizedPrice(value) {\\n  const s = value.trim();\\n  if (!/^(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d{1,2})?$/.test(s)) return null;\\n  const [whole, fraction = ''] = s.split('.');\\n  return `${whole}.${(fraction + '00').slice(0, 2)}`;\\n}\\n\\nconst parsed = parseCsv(inputCsv);\\nif (!parsed.length) throw new Error('CSV is empty');\\nconst headers = parsed[0];\\nconst keys = headers.map(h => h.trim().toLowerCase());\\nif (new Set(keys).size !== headers.length) throw new Error('Duplicate header');\\nif (keys.includes('issues') || keys.includes('source_row')) {\\n  throw new Error('Reserved header: rename source_row or issues in the input CSV.');\\n}\\nconst skuIndex = keys.indexOf('sku');\\nconst priceIndex = keys.indexOf('price');\\nif (skuIndex \u003c 0 || priceIndex \u003c 0) throw new Error('Headers SKU and price are required');\\nconst data = parsed.slice(1).filter(row => !(row.length === 1 && row[0] === ''));\\nfor (let i = 0; i \u003c data.length; i++) {\\n  if (data[i].length !== headers.length) throw new Error(`Column count mismatch on data row ${i + 2}`);\\n}\\nconst groups = new Map();\\nconst records = data.map((row, i) => {\\n  const sku = row[skuIndex].trim();\\n  const price = normalizedPrice(row[priceIndex]);\\n  const record = { row, rowNumber: i + 2, sku, price, issues: [] };\\n  if (!sku) record.issues.push('empty_sku');\\n  if (price === null) record.issues.push('invalid_price');\\n  if (sku) {\\n    if (!groups.has(sku)) groups.set(sku, []);\\n    groups.get(sku).push(record);\\n  }\\n  return record;\\n});\\nfor (const group of groups.values()) {\\n  if (group.length \u003c 2) continue;\\n  const validPrices = [...new Set(group.map(r => r.price).filter(p => p !== null))];\\n  const issue = validPrices.length > 1 ? 'price_conflict' :\\n    group.some(r => r.price === null) ? 'duplicate_sku' : 'duplicate_same_price';\\n  for (const record of group) record.issues.push(issue);\\n}\\nconst annotated = toCsv([\\n  [...headers, 'source_row', 'issues'],\\n  ...records.map(r => [...r.row, r.rowNumber, r.issues.join(';')]),\\n]);\\nconst reportRows = records.filter(r => r.issues.length).flatMap(r =>\\n  r.issues.map(issue => [r.rowNumber, r.row[skuIndex], r.row[priceIndex], issue]));\\nconst report = toCsv([['source_row', 'SKU', 'price', 'issue'], ...reportRows]);\\nreturn [\\n  { json: { file_name: prefix + 'annotated.csv', csv: annotated, row_count: records.length } },\\n  { json: { file_name: prefix + 'report.csv', csv: report, issue_count: reportRows.length } },\\n];\\n\"\n      },\n      \"id\": \"6016518c-9c34-4451-aaa1-0813901b7c4f\",\n      \"name\": \"Audit CSV\",\n      \"type\": \"n8n-nodes-base.code\",\n      \"typeVersion\": 2,\n      \"position\": [\n        240,\n        0\n      ]\n    },\n    {\n      \"parameters\": {\n        \"operation\": \"toText\",\n        \"sourceProperty\": \"csv\",\n        \"options\": {\n          \"fileName\": \"={{$json.file_name}}\"\n        }\n      },\n      \"type\": \"n8n-nodes-base.convertToFile\",\n      \"typeVersion\": 1.2,\n      \"position\": [\n        464,\n        0\n      ],\n      \"id\": \"ce7654df-35e9-44e6-8366-8c15cdbda71b\",\n      \"name\": \"Convert to File\"\n    },\n    {\n      \"parameters\": {\n        \"content\": \"### Try a price conflict\\nRun the workflow with the empty Manual Trigger. In Convert to File, download demo-report.csv. The same SKU, C-3, has prices 7 and 8. Both records are flagged. The demo- prefix means the workflow ran on fictional data.\\n\\n### Check a CSV\\nSet the output of Manual Trigger to one item with a top-level csv text field. In Edit Output, paste this JSON and save it:\\n\\n    [{\\\"csv\\\":\\\"SKU,price,name\\\\nA-1,10,First\\\\nA-1,10.00,Second\\\"}]\\n\\nExecute again. Expect two duplicate_same_price entries in report.csv. Unpin your test data when done. For a real source, pass exactly one item containing CSV text. Extract text from binary files first.\\n\\n### Input and output\\nUse SKU and price headers, with comma or semicolon delimiters. Rename any source_row and issues columns before the audit. Output uses commas. Download annotated.csv for all records and report.csv for issues only.\",\n        \"width\": 650,\n        \"height\": 650,\n        \"color\": 1\n      },\n      \"id\": \"6c9539b8-ee5e-4136-b160-7e54e6fb0569\",\n      \"name\": \"Overview and setup\",\n      \"type\": \"n8n-nodes-base.stickyNote\",\n      \"typeVersion\": 1,\n      \"position\": [\n        -740,\n        -690\n      ]\n    },\n    {\n      \"parameters\": {\n        \"content\": \"## Review the two outputs\\nAudit CSV detects issues using original values. Convert to File creates the two CSV downloads. Formula-like cells are text-prefixed only when serializing the output; do not treat the exported bytes as an exact copy of those source cells.\",\n        \"width\": 680,\n        \"height\": 180,\n        \"color\": 7\n      },\n      \"id\": \"7209a7eb-3905-4f27-ade2-dd20d21684cd\",\n      \"name\": \"Output review note\",\n      \"type\": \"n8n-nodes-base.stickyNote\",\n      \"typeVersion\": 1,\n      \"position\": [\n        20,\n        -300\n      ]\n    }\n  ],\n  \"connections\": {\n    \"Manual Trigger\": {\n      \"main\": [\n        [\n          {\n            \"node\": \"Audit CSV\",\n            \"type\": \"main\",\n            \"index\": 0\n          }\n        ]\n      ]\n    },\n    \"Audit CSV\": {\n      \"main\": [\n        [\n          {\n            \"node\": \"Convert to File\",\n            \"type\": \"main\",\n            \"index\": 0\n          }\n        ]\n      ]\n    }\n  },\n  \"settings\": {\n    \"executionOrder\": \"v1\",\n    \"binaryMode\": \"separate\"\n  },\n  \"active\": false,\n  \"pinData\": {}\n}\n";
+const parse=engine(null,true);
+
+const words={
+ru:{
+title:'Проверка прайса',tag:'Найдите повторы, разные цены одного товара и пропущенные артикулы до импорта.',
+upload:'Выбрать CSV',sample:'Вернуть пример',demo:'Пример прайса',info:'Перетащите сюда один CSV или выберите файл. UTF-8, до 2 МБ.',privacy:'Проверка идёт в этом браузере. Файл никуда не отправляется.',report:'Отчёт CSV',allcsv:'Все строки CSV',flagged:'Проверить',all:'Все',ok:'В порядке',sku:'Артикул',price:'Цена',finding:'Результат',skuLabel:'Столбец с артикулами',priceLabel:'Столбец с ценами',sep:'Десятичный разделитель',point:'Точка (9.95)',comma:'Запятая (9,95)',pick:'Выберите столбец',choose:'Укажите два разных столбца для проверки.',header:'В первой строке нужны уникальные названия столбцов. Минимум два, максимум 100.',limit:'Нужен один CSV в UTF-8 до 2 МБ и до 10 000 записей.',read:'Не удалось прочитать файл. Сохраните его как CSV в UTF-8.',structure:'Не удалось разобрать CSV. Проверьте кавычки, число столбцов и разделитель (запятую или точку с запятой).',noRows:'Есть заголовок, но нет записей для проверки.',running:'Читаю файл…',empty:'В этой группе нет строк.',intro:'Строк для проверки',outOf:'из',clean:'Замечаний по этим правилам нет',summary:'Проверьте отмеченные строки до импорта.',no:'Проверены артикулы, дубли и формат цены. Сами цены с поставщиком не сверялись.',conflict:'Разные цены у артикула',more:'и ещё',duplicate_same_price:'Повтор с той же ценой',price_conflict:'Разные цены',invalid_price:'Проверьте формат цены',empty_sku:'Нет артикула',duplicate_sku:'Повтор, цена неясна',good:'В порядке',tip:'В примере 0017 и 17 — разные товары. Посмотрите их на вкладке «В порядке».',extra:'Полный отчёт содержит только артикул (SKU), цену, номер записи и замечания. Нумерация учитывает записи без пустых строк, заголовок считается записью № 1. Для сравнения запятая в цене заменяется точкой только в режиме «Запятая». При открытии в Excel задайте столбцу SKU тип «Текст».',automate:'Проверять прайсы в n8n',about:'Скачайте готовый сценарий и выберите Import from File. В нём используются столбцы SKU и price, цены с точкой. Ваши данные в сценарий не попадут.',workflow:'Скачать workflow.json',github:'Код и инструкция на GitHub ↗',prev:'Предыдущая страница',next:'Следующая страница',unit:'строк',wrong:'Заголовок или структура строки не совпадает',missing:'Пустой файл. Выберите CSV с заголовками и данными.',decimalHint:'В ценах есть запятые. Проверьте выбор разделителя выше.'},
+en:{
+title:'Check a supplier price list',tag:'Spot duplicate SKUs, conflicting prices and missing codes before importing a catalog.',
+upload:'Choose CSV',sample:'Load example',demo:'Sample price list',info:'Drop one CSV here or choose a file. UTF-8, up to 2 MB.',privacy:'Your file stays in this browser. No data is uploaded.',report:'Issue report',allcsv:'All rows CSV',flagged:'Review',all:'All',ok:'Clear',sku:'SKU',price:'Price',finding:'Result',skuLabel:'SKU column',priceLabel:'Price column',sep:'Decimal separator',point:'Point (9.95)',comma:'Comma (9,95)',pick:'Choose column',choose:'Choose two different columns to check.',header:'Use a header row with 2 to 100 unique, nonempty names.',limit:'Select a single UTF-8 CSV up to 2 MB and 10,000 records.',read:'Could not read this file. Save it as a UTF-8 CSV.',structure:'Check the quotes, column count and delimiter (comma or semicolon).',noRows:'The file has a header but no records to check.',running:'Reading file…',empty:'No rows in this group.',intro:'Rows to review',outOf:'of',clean:'No flags under these rules',summary:'Check the highlighted rows before importing.',no:'Checked SKUs, duplicates and price format. Prices have not been verified with the supplier.',conflict:'Conflicting prices for SKU',more:'and',duplicate_same_price:'Same price repeated',price_conflict:'Price conflict',invalid_price:'Check price format',empty_sku:'Missing SKU',duplicate_sku:'Duplicate, price unclear',good:'Clear',tip:'In this example, 0017 and 17 are different products. Look under Clear to find them.',extra:'The full report contains only SKU, price, record number, and issues. Record numbers skip blank lines and count the header as record 1. In comma mode decimal commas are converted to points for comparison. When opening CSV in a spreadsheet, import SKU as text.',automate:'Run it in n8n',about:'Download the workflow and choose Import from File. It expects SKU and price headers with a decimal point. Your data is not included.',workflow:'Get workflow.json',github:'Source and instructions on GitHub ↗',prev:'Previous page',next:'Next page',unit:'rows',wrong:'Unexpected column count at record',missing:'Empty file. Choose a CSV with a header and data.',decimalHint:'Some prices contain commas. Check the decimal separator above.'}};
+const $=id=>document.getElementById(id);
+const example='SKU,price,name\nC-3,7,First\nC-3,8,Second\n0017,10,Small\n17,12,Large\nA-1,10,Frame\nA-1,10.00,Frame copy\n,32,No code\nB-9,abc,Missing price';
+let lang='ru',t=words.ru,sourceName='',data=[],head=[],view=[],kind='flagged',page=0,err='',detail='',saveRows='',saveIssues='',serial=0;
+const batch=25;
+const q=v=>'"'+String(v).replaceAll('"','""')+'"';
+function compute(rows,a,b,mode){
+  if(a===''||b===''||a===b)throw Error('choose');
+  const selected=rows.map(r=>[r[a],r[b]]);
+  const values=selected.map(pair=>{
+    const s=pair[1].trim();
+    const price=mode==='.'?pair[1]:/^\d+,\d{1,2}$/.test(s)?s.replace(',','.'):s.includes('.')?'':pair[1];
+    return q(pair[0])+','+q(price);
+  });
+  const csv='SKU,price\n'+values.join('\n');
+  const [annotated,issues]=engine({all:()=>[{json:{csv}}]});
+  const actual=parse(annotated.json.csv).slice(1).map((r,i)=>({no:i+2,sku:selected[i][0],price:selected[i][1],flags:r[3].split(';').filter(Boolean)}));
+  const safe=s=>q(/^[\x00-\x20]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/u.test(s)?'\t'+s:s);
+  const item=r=>r.no+','+safe(r.sku)+','+safe(r.price)+',';
+  const output=(hdr,list)=>[hdr,...list,''].join('\r\n');
+  const problems=actual.flatMap(r=>r.flags.map(f=>item(r)+f));
+  if(problems.length!==issues.json.issue_count)throw Error('structure');
+  return {actual,annotated:output('source_row,SKU,price,issues',actual.map(r=>item(r)+q(r.flags.join(';')))),issues:output('source_row,SKU,price,issue',problems)};
+}
+function error(code,extra=''){
+  err=code;detail=extra;view=[];saveRows=saveIssues='';
+  $('result').hidden=true;$('details').hidden=true;$('error').hidden=false;
+  $('error').textContent=t[code]+extra;
+}
+function prepare(raw){
+  if(!raw.trim())throw Error('missing');
+  if(raw.length>2000000||(raw.match(/[;,]/g)||[]).length>300000||raw.includes('\x00'))throw Error('limit');
+  let rawRows=parse(raw);
+  const names=rawRows.shift().map(x=>x.trim());
+  const keys=names.map(x=>x.toLowerCase());
+  if(keys.some(x=>!x)||keys.length<2||keys.length>100||new Set(keys).size!==keys.length)throw Error('header');
+  const records=rawRows.filter(r=>r.length>1||r[0]!=='');
+  if(!records.length)throw Error('noRows');
+  if(records.length>10000)throw Error('limit');
+  const mismatch=records.findIndex(r=>r.length!==keys.length);
+  if(mismatch>=0)return {bad:mismatch+2};
+  function guess(aliases){for(const k of aliases){let i=keys.indexOf(k);if(i>=0)return String(i)}return ''}
+  return {names,records,a:guess(['sku','артикул','код товара','variant sku','item code','код','product code']),b:guess(['price','цена','variant price','цена продажи','цена, руб.','unit price','cost'])};
+}
+function loadCsv(raw,filename){
+  data=[];head=[];sourceName=filename;$('options').hidden=true;$('decimal').value='.';
+  try{
+    const x=prepare(raw);
+    if(x.bad){error('wrong',' № '+x.bad);return}
+    head=x.names;data=x.records;
+    for(const id of ['sku','price']){
+      const select=$(id);select.replaceChildren(new Option(t.pick,''));
+      head.forEach((s,i)=>select.add(new Option(s,String(i))));
+      select.value=id==='sku'?x.a:x.b;
+    }
+    $('options').hidden=!sourceName;run();
+  }catch(e){error(Object.hasOwn(t,e.message)?e.message:'structure')}
+  finally{meta()}
+}
+function run(){
+  try{
+    const r=compute(data,$('sku').value,$('price').value,$('decimal').value);
+    view=r.actual;saveRows=r.annotated;saveIssues=r.issues;kind=view.some(x=>x.flags.length)?'flagged':'all';err='';page=0;
+    $('error').hidden=true;$('result').hidden=false;$('details').hidden=false;render();
+  }catch(e){error(e.message==='choose'?'choose':'structure')}
+}
+function meta(){
+  $('name').textContent=sourceName||t.demo;
+  $('fileinfo').textContent=t.info;
+  $('sample').hidden=!sourceName;
+}
+function render(){
+  if(err){error(err,detail);return}
+  const marked=view.filter(x=>x.flags.length);
+  const groups={all:view,flagged:marked,ok:view.filter(x=>!x.flags.length)};
+  const conflicts=[...new Set(marked.filter(r=>r.flags.includes('price_conflict')).map(r=>r.sku.trim()))];
+  $('summary').textContent=marked.length?t.intro+' · '+marked.length+' '+t.outOf+' '+view.length:t.clean+' · '+view.length;
+  $('insight').textContent=$('decimal').value==='.'&&marked.some(x=>/^\d+,\d{1,2}$/.test(x.price.trim()))?t.decimalHint:conflicts.length?t.conflict+' '+conflicts[0].slice(0,45)+(conflicts.length>1?' (+'+(conflicts.length-1)+')':''):marked.length?t.summary:t.no;
+  $('details').textContent=sourceName?t.extra:t.tip;
+  for(const k in groups){
+    let button=$(k);button.textContent=t[k];let count=document.createElement('b');count.textContent=groups[k].length;button.append(count);button.setAttribute('aria-pressed',String(k===kind));
+  }
+  let current=groups[kind];
+  $('rows').replaceChildren();
+  for(const r of current.slice(page*batch,(page+1)*batch)){
+    const row=document.createElement('tr');
+    for(const cell of [r.no,r.sku,r.price]){
+      const td=document.createElement('td');td.textContent=String(cell||'—').slice(0,120);row.append(td);
+    }
+    const cell=document.createElement('td');
+    for(const k of (r.flags.length?r.flags:['good'])){
+      const flag=document.createElement('span');flag.className='flag '+(k==='good'?'good':['price_conflict','invalid_price'].includes(k)?'bad':'');flag.textContent=t[k];cell.append(flag);
+    }
+    row.append(cell);$('rows').append(row);
+  }
+  $('pager').hidden=current.length<=batch;$('empty').hidden=current.length>0;
+  $('empty').textContent=t.empty;
+  $('position').textContent=(page+1)+' / '+Math.ceil(current.length/batch);
+  $('prev').disabled=page===0;$('next').disabled=(page+1)*batch>=current.length;
+}
+function change(l){
+  lang=l;t=words[l];document.documentElement.lang=l;document.title=t.title+' · Catalog Workflow Lab';
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t[el.dataset.t]);
+  for(const k of ['ru','en'])$(k).setAttribute('aria-pressed',String(k===lang));
+  for(const k of ['sku','price'])if($(k).options.length)$(k).options[0].textContent=t.pick;
+  for(const k of ['prev','next'])$(k).setAttribute('aria-label',t[k]);
+  meta();render();
+}
+async function fileInput(files){
+  const token=++serial, f=files[0];if(!f)return;
+  sourceName=f.name;data=[];head=[];$('options').hidden=true;meta();
+  if(files.length!==1||f.size>2000000||!/\.csv$/i.test(f.name)){error('limit');return}
+  error('running');
+  try{const raw=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());if(token===serial)loadCsv(raw,f.name)}catch{if(token===serial)error('read')}
+}
+function download(name,contents,type){
+  if(!contents)return;
+  const a=document.createElement('a');const url=URL.createObjectURL(new Blob([contents],{type}));a.href=url;a.download=name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+for(const k of ['ru','en'])$(k).onclick=()=>change(k);
+for(const k of ['flagged','ok','all'])$(k).onclick=()=>{kind=k;page=0;render()};
+for(const k of ['sku','price','decimal'])$(k).onchange=()=>{if(data.length)run()};
+$('prev').onclick=()=>{if(page>0)page--;render()};$('next').onclick=()=>{page++;render()};
+$('sample').onclick=()=>{serial++;loadCsv(example,'')};
+$('pick').onclick=()=>$('source').click();
+$('source').onchange=e=>{fileInput(Array.from(e.target.files));e.target.value=''};
+for(const name of ['dragover','drop'])window.addEventListener(name,e=>{e.preventDefault();$('drop').classList.toggle('drag',name==='dragover');if(name==='drop')fileInput(e.dataTransfer.files)});
+window.addEventListener('dragleave',()=>$('drop').classList.remove('drag'));
+$('export').onclick=()=>download('workflow.json',workflow,'application/json');
+$('save').onclick=()=>download((sourceName?'':'demo-')+'report.csv','\uFEFF'+saveIssues,'text/csv;charset=utf-8');
+$('allcsv').onclick=()=>download((sourceName?'':'demo-')+'checked.csv','\uFEFF'+saveRows,'text/csv;charset=utf-8');
+loadCsv(example,'');change('ru');
+</script>
+</body>
+</html>
