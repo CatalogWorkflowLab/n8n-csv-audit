@@ -1,0 +1,9 @@
+SKU,price,name,source_row,issues
+A-1,10.00,Alpha,2,duplicate_same_price
+B-2,5,Beta,3,
+A-1,10,Alpha copy,4,duplicate_same_price
+C-3,7,First,5,price_conflict
+C-3,8,Changed,6,price_conflict
+,4,Missing SKU,7,empty_sku
+D-4,abc,Bad price,8,invalid_price
+"E,5",12,"Quoted, ""item""",9,

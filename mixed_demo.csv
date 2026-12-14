@@ -1,0 +1,9 @@
+SKU,price,name
+A-1,10.00,Alpha
+B-2,5,Beta
+A-1,10,Alpha copy
+C-3,7,First
+C-3,8,Changed
+,4,Missing SKU
+D-4,abc,Bad price
+"E,5",12,"Quoted, ""item"""

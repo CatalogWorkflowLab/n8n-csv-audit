@@ -1,0 +1,7 @@
+source_row,SKU,price,issue
+2,A-1,10.00,duplicate_same_price
+4,A-1,10,duplicate_same_price
+5,C-3,7,price_conflict
+6,C-3,8,price_conflict
+7,,4,empty_sku
+8,D-4,abc,invalid_price
