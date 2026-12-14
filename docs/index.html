@@ -58,6 +58,17 @@ SOFTWARE.
 <table><thead><tr><th>№</th><th data-t="sku"></th><th data-t="price"></th><th data-t="finding"></th></tr></thead><tbody id="rows"></tbody></table><div id="empty" hidden></div>
 <div class="pager" id="pager"><button class="act" id="prev">←</button><span id="position"></span><button class="act" id="next">→</button></div></section>
 <p class="details" id="details"></p>
+<details class="panel" id="feedback" style="padding:14px 18px;margin-bottom:20px">
+  <summary class="plain" style="cursor:pointer" data-t="feedbackTitle"></summary>
+  <p class="details" style="margin-bottom:6px" data-t="feedbackQuestion"></p>
+  <p class="small" style="margin-bottom:12px" data-t="feedbackPrivacy"></p>
+  <div class="tools">
+    <a class="act" href="https://github.com/CatalogWorkflowLab/n8n-csv-audit/issues/new" target="_blank" rel="noopener noreferrer" data-t="feedbackIssue"></a>
+    <button class="act" type="button" id="feedback-copy" data-t="feedbackCopy"></button>
+  </div>
+  <p class="small" style="margin-top:8px" data-t="feedbackReply"></p>
+  <p class="small" id="feedback-status" role="status"></p>
+</details>
 <aside class="automation"><div><h2 data-t="automate"></h2><p data-t="about"></p></div><button class="act" id="export"><svg aria-hidden="true"><use href="#down"/></svg><span data-t="workflow"></span></button></aside>
 </main>
 <footer><span>Catalog Workflow Lab · MIT</span><a href="https://github.com/CatalogWorkflowLab/n8n-csv-audit" target="_blank" rel="noreferrer" data-t="github"></a></footer>
@@ -192,6 +203,26 @@ upload:'Выбрать CSV',sample:'Вернуть пример',videoSample:'П
 en:{
 title:'Check a supplier price list',tag:'Spot duplicate SKUs, conflicting prices and missing codes before importing a catalog.',
 upload:'Choose CSV',sample:'Load example',videoSample:'Video example',demo:'Sample price list',info:'Drop one CSV here or choose a file. UTF-8, up to 2 MB.',privacy:'Your file stays in this browser. No data is uploaded.',report:'Issue report',allcsv:'All rows CSV',flagged:'Review',all:'All',ok:'Clear',sku:'SKU',price:'Price',finding:'Result',skuLabel:'SKU column',priceLabel:'Price column',sep:'Decimal separator',point:'Point (9.95)',comma:'Comma (9,95)',pick:'Choose column',choose:'Choose two different columns to check.',header:'Use a header row with 2 to 100 unique, nonempty names.',limit:'Select a single UTF-8 CSV up to 2 MB and 10,000 records.',read:'Could not read this file. Save it as a UTF-8 CSV.',structure:'Check the quotes, column count and delimiter (comma or semicolon).',noRows:'The file has a header but no records to check.',running:'Reading file…',empty:'No rows in this group.',intro:'Rows to review',outOf:'of',clean:'No flags under these rules',summary:'Check the highlighted rows before importing.',no:'Checked SKUs, duplicates and price format. Prices have not been verified with the supplier.',conflict:'Conflicting prices for SKU',more:'and',duplicate_same_price:'Same price repeated',price_conflict:'Price conflict',invalid_price:'Check price format',empty_sku:'Missing SKU',duplicate_sku:'Duplicate, price unclear',good:'Clear',tip:'In this example, 0017 and 17 are different products. Look under Clear to find them.',extra:'The full report contains only SKU, price, record number, and issues. Record numbers skip blank lines and count the header as record 1. In comma mode decimal commas are converted to points for comparison. When opening CSV in a spreadsheet, import SKU as text.',automate:'Run it in n8n',about:'Download the workflow and choose Import from File. It expects SKU and price headers with a decimal point. Your data is not included.',workflow:'Get workflow.json',github:'Source and instructions on GitHub ↗',prev:'Previous page',next:'Next page',unit:'rows',wrong:'Unexpected column count at record',missing:'Empty file. Choose a CSV with a header and data.',decimalHint:'Some prices contain commas. Check the decimal separator above.'}};
+Object.assign(words.ru,{
+  feedbackTitle:'Оставить отзыв',
+  feedbackQuestion:'Какую позицию вы бы перепроверили перед импортом? Что осталось непонятно?',
+  feedbackPrivacy:'Не прикладывайте прайсы, реальные артикулы или данные клиентов.',
+  feedbackIssue:'Открыть публичный GitHub Issue',
+  feedbackCopy:'Скопировать вопрос',
+  feedbackReply:'Можно ответить под постом, из которого вы пришли. Аккаунт GitHub для этого не нужен.',
+  feedbackCopied:'Вопрос скопирован.',
+  feedbackCopyFailed:'Выделите и скопируйте вопрос выше.',
+});
+Object.assign(words.en,{
+  feedbackTitle:'Leave feedback',
+  feedbackQuestion:'Which item would you double-check before importing? What was unclear?',
+  feedbackPrivacy:'Please leave out price lists, real SKUs, and customer data.',
+  feedbackIssue:'Open a public GitHub issue',
+  feedbackCopy:'Copy question',
+  feedbackReply:'You can reply to the original post you came from without a GitHub account.',
+  feedbackCopied:'Question copied.',
+  feedbackCopyFailed:'Select and copy the question above.',
+});
 const $=id=>document.getElementById(id);
 const videoExample="Артикул;Цена;Название\n0017;9,95;Чашка малая\n17;8,00;Чашка большая\n0017;9,90;Чашка малая\nA20;15,00;Кувшин\nA20;15;Кувшин\n;3,10;Ложка\nC40;19,95;Поднос\n";
 const example='SKU,price,name\nC-3,7,First\nC-3,8,Second\n0017,10,Small\n17,12,Large\nA-1,10,Frame\nA-1,10.00,Frame copy\n,32,No code\nB-9,abc,Missing price';
@@ -294,6 +325,7 @@ function render(){
 }
 function change(l){
   lang=l;t=words[l];document.documentElement.lang=l;document.title=t.title+' · Catalog Workflow Lab';
+  $('feedback-status').textContent='';
   document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t[el.dataset.t]);
   for(const k of ['ru','en'])$(k).setAttribute('aria-pressed',String(k===lang));
   for(const k of ['sku','price'])if($(k).options.length)$(k).options[0].textContent=t.pick;
@@ -325,6 +357,13 @@ window.addEventListener('dragleave',()=>$('drop').classList.remove('drag'));
 $('export').onclick=()=>download('workflow.json',workflow,'application/json');
 $('save').onclick=()=>download((sourceName?'':'demo-')+'report.csv','\uFEFF'+saveIssues,'text/csv;charset=utf-8');
 $('allcsv').onclick=()=>download((sourceName?'':'demo-')+'checked.csv','\uFEFF'+saveRows,'text/csv;charset=utf-8');
+$('feedback-copy').onclick=async()=>{
+  const activeLang=lang;
+  let status='feedbackCopied';
+  try{await navigator.clipboard.writeText(t.feedbackQuestion)}
+  catch{status='feedbackCopyFailed'}
+  if(activeLang===lang)$('feedback-status').textContent=t[status];
+};
 loadCsv(example,'');change('ru');
 </script>
 </body>
