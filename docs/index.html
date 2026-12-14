@@ -70,6 +70,24 @@ SOFTWARE.
   <p class="small" id="feedback-status" role="status"></p>
 </details>
 <aside class="automation"><div><h2 data-t="automate"></h2><p data-t="about"></p></div><button class="act" id="export"><svg aria-hidden="true"><use href="#down"/></svg><span data-t="workflow"></span></button></aside>
+<section class="panel" style="padding:20px;margin:22px 0" id="compare" aria-labelledby="compare-title">
+  <h2 id="compare-title" data-compare="title"></h2>
+  <p class="details" data-compare="help"></p>
+  <div class="intro-actions">
+    <label><span data-compare="old"></span><br><input id="compare-old" type="file" accept=".csv,text/csv"></label>
+    <label><span data-compare="new"></span><br><input id="compare-new" type="file" accept=".csv,text/csv"></label>
+  </div>
+  <p class="details"><label><input id="compare-full" type="checkbox" autocomplete="off"> <span data-compare="full"></span></label></p>
+  <div class="intro-actions">
+    <button class="act" type="button" id="compare-example" data-compare="example"></button>
+    <button class="act primary" type="button" id="compare-save" data-compare="save" disabled></button>
+  </div>
+  <p class="details" id="compare-summary" role="status"></p>
+  <table id="compare-table" hidden>
+    <thead><tr><th scope="col">SKU</th><th scope="col" data-compare="status"></th><th scope="col" data-compare="oldPrice"></th><th scope="col" data-compare="newPrices"></th></tr></thead>
+    <tbody id="compare-rows"></tbody>
+  </table>
+</section>
 </main>
 <footer><span>Catalog Workflow Lab · MIT</span><a href="https://github.com/CatalogWorkflowLab/n8n-csv-audit" target="_blank" rel="noreferrer" data-t="github"></a></footer>
 <script>
@@ -574,6 +592,164 @@ fileInput = async files => {
 $('source').accept = '.csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 change(lang);
 
+</script>
+<script>const comparisonExample = ["SKU;price\n0017;10,00\n17;12,00\nA20;7,00\nB30;5,00\nD50;2,00\r\n","SKU;price\n0017;10.00\n17;13.50\nA20;8.00\nA20;9.00\nB30;5.00\nC40;4.50\r\n"];
+function comparisonPrices(csv) {
+  const input = prepare(csv);
+  if (input.bad) throw Error('structure');
+  if (input.a === '' || input.b === '') throw Error('columns');
+  const prices = new Map();
+  for (const row of input.records) {
+    const sku = row[input.a].trim();
+    if (!sku) throw Error('sku');
+    const value = row[input.b].trim();
+    const match = /^(0|[1-9]\d*)(?:[.,](\d{1,2}))?$/.exec(value);
+    if (!prices.has(sku)) prices.set(sku, new Set());
+    prices.get(sku).add(match ? match[1] + '.' + (match[2] || '').padEnd(2, '0') : null);
+  }
+  return prices;
+}
+
+function comparePriceLists(previousCsv, currentCsv, complete) {
+  const previous = comparisonPrices(previousCsv);
+  const current = comparisonPrices(currentCsv);
+  const rows = [];
+  function addRow(sku, status, old, next) {
+    const format = list => [...list].map(price => price ?? '[invalid]').join('|');
+    rows.push([sku, status, format(old), format(next)]);
+  }
+  for (const [sku, next] of current) {
+    const old = previous.get(sku) ?? [];
+    const oldPrice = old.values().next().value;
+    const newPrice = next.values().next().value;
+    if (old.size > 1 || oldPrice === null || next.size > 1 || newPrice === null) {
+      addRow(sku, 'review', old, next);
+    } else if (!previous.has(sku)) {
+      addRow(sku, 'new', old, next);
+    } else if (oldPrice !== newPrice) {
+      addRow(sku, 'changed', old, next);
+    }
+  }
+  if (complete) {
+    for (const [sku, old] of previous) {
+      if (!current.has(sku)) addRow(sku, 'missing_from_new', old, []);
+    }
+  }
+  const byStatus = ['changed', 'review', 'new', 'missing_from_new'];
+  return rows.sort((left, right) => byStatus.indexOf(left[1]) - byStatus.indexOf(right[1]));
+}
+
+function comparisonReport(rows) {
+  const cell = value => {
+    const safe = /^[\x00-\x20]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/u.test(value) ? '\t' + value : value;
+    return safe !== value || /[",\r\n]/.test(safe) ? q(safe) : safe;
+  };
+  return ['SKU,status,old_price,new_prices', ...rows.map(row => row.map(cell).join(',')), ''].join('\r\n');
+}
+
+const comparisonWords = {
+  en: {
+    title: 'Compare two supplier price lists',
+    help: 'Choose UTF-8 CSV files with SKU and price columns. Either decimal mark is accepted. Files stay in this browser.',
+    old: 'Previous CSV', new: 'Latest CSV', full: 'The latest CSV is a complete export. Flag absent SKUs for review.',
+    example: 'Load comparison example', save: 'Download comparison CSV', status: 'Result',
+    oldPrice: 'Old price', newPrices: 'New prices', changed: 'Price changed', review: 'Review prices',
+    missing_from_new: 'Missing from latest CSV', newItem: 'New SKU',
+    empty: 'Choose both CSV files or load the example.', count: 'Report rows',
+    cap: 'Showing the first 50 rows. The download includes the full report.',
+    problem: 'Could not compare the files. Check the selected file and its CSV format.',
+    columns: 'Both CSV files need SKU and price columns.', sku: 'A row has no SKU. Fill it in before comparing.',
+  },
+  ru: {
+    title: 'Сравнить два прайса',
+    help: 'Выберите CSV в UTF-8 со столбцами SKU и цены. Допустимы точка и запятая в ценах. Файлы остаются в браузере.',
+    old: 'Предыдущий CSV', new: 'Новый CSV', full: 'Новый CSV — полная выгрузка. Отметить отсутствующие артикулы для проверки.',
+    example: 'Загрузить пример сравнения', save: 'Скачать результат CSV', status: 'Результат',
+    oldPrice: 'Старая цена', newPrices: 'Новые цены', changed: 'Цена изменилась', review: 'Проверить цены',
+    missing_from_new: 'Нет в новом CSV', newItem: 'Новый артикул',
+    empty: 'Выберите оба CSV или загрузите пример.', count: 'Строк в отчёте',
+    cap: 'Показаны первые 50 строк. Скачивание включает весь отчёт.',
+    problem: 'Не удалось сравнить файлы. Проверьте выбранный файл и формат CSV.',
+    columns: 'В обоих CSV нужны столбцы артикула и цены.', sku: 'В одной из строк нет артикула. Укажите его перед сравнением.',
+  },
+};
+
+let comparisonInputs = {};
+let comparingExample = false;
+let currentComparisonReport = '';
+
+function renderComparison() {
+  const labels = comparisonWords[document.documentElement.lang];
+  document.querySelectorAll('[data-compare]').forEach(el => el.textContent = labels[el.dataset.compare]);
+  const old = comparisonInputs.old;
+  const next = comparisonInputs.new;
+  $('compare-save').disabled = true;
+  $('compare-table').hidden = true;
+  $('compare-rows').replaceChildren();
+  currentComparisonReport = '';
+  const notice = $('compare-summary');
+  notice.textContent = labels.empty;
+  if (old?.error || next?.error) {
+    notice.textContent = labels.problem;
+    return;
+  }
+  if (!old || !next || old.raw === undefined || next.raw === undefined) return;
+  try {
+    const rows = comparePriceLists(old.raw, next.raw, $('compare-full').checked);
+    notice.textContent = labels.count + ' · ' + rows.length + (rows.length > 50 ? '. ' + labels.cap : '');
+    const fragment = document.createDocumentFragment();
+    for (const [sku, status, previous, current] of rows.slice(0, 50)) {
+      const row = document.createElement('tr');
+      for (const value of [sku, labels[status === 'new' ? 'newItem' : status], previous, current]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      fragment.append(row);
+    }
+    $('compare-rows').append(fragment);
+    $('compare-table').hidden = !rows.length;
+    currentComparisonReport = comparisonReport(rows);
+    $('compare-save').disabled = false;
+  } catch (error) {
+    notice.textContent = ['columns', 'sku'].includes(error.message) ? labels[error.message] : labels.problem;
+  }
+}
+
+async function setComparisonFile(side, file) {
+  if (comparingExample) {
+    comparingExample = false;
+    comparisonInputs = {};
+    $('compare-full').checked = false;
+  }
+  if (side === 'new') $('compare-full').checked = false;
+  const pending = {};
+  comparisonInputs[side] = pending;
+  renderComparison();
+  try {
+    if (!file || file.size > 2000000 || !/\.csv$/i.test(file.name)) throw Error('file');
+    pending.raw = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+  } catch {
+    pending.error = true;
+  }
+  if (comparisonInputs[side] === pending) renderComparison();
+}
+
+for (const side of ['old', 'new']) {
+  $('compare-' + side).onchange = event => setComparisonFile(side, event.target.files[0]);
+}
+$('compare-full').checked = false;
+$('compare-full').onchange = renderComparison;
+$('compare-example').onclick = () => {
+  for (const side of ['old', 'new']) $('compare-' + side).value = '';
+  comparingExample = true;
+  $('compare-full').checked = false;
+  comparisonInputs = { old: { raw: comparisonExample[0] }, new: { raw: comparisonExample[1] } };
+  renderComparison();
+};
+$('compare-save').onclick = () => download('price-list-comparison.csv', '\uFEFF' + currentComparisonReport, 'text/csv;charset=utf-8');
+new MutationObserver(renderComparison).observe(document.documentElement, { attributeFilter: ['lang'] });
+renderComparison();
 </script>
 </body>
 </html>
