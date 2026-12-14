@@ -1,5 +1,9 @@
 # CSV catalog audit for n8n
 
+**Try the CSV audit:** [Open the browser demo](https://catalogworkflowlab.github.io/n8n-csv-audit/) · [Sample price list](docs/price-example.csv) · [Download the n8n workflow](https://raw.githubusercontent.com/CatalogWorkflowLab/n8n-csv-audit/main/workflow.json).
+
+In the sample, import the price column with a decimal comma. `0017` has two different prices and is flagged on both records. `17` is a separate SKU and passes. The browser demo lets you select columns and use decimal commas. The n8n workflow expects CSV text with `SKU`, `price`, and a decimal point.
+
 Check a supplier's price list before importing it into a store. The workflow flags missing SKUs, invalid prices, duplicates and conflicting prices. It leaves the source alone and lets the person reviewing the catalog decide which price is correct.
 
 **Try the example.** In [mixed_demo.csv](mixed_demo.csv), A-1 occurs at 10 and 10.00, while C-3 occurs at 7 and 8. The [issue report](mixed_report.csv) distinguishes the duplicate from the conflict. The [annotated catalog](mixed_annotated.csv) keeps all eight records, including the two that passed. There are six issue entries.
