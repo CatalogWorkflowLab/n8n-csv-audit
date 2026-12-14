@@ -229,7 +229,7 @@ const example='SKU,price,name\nC-3,7,First\nC-3,8,Second\n0017,10,Small\n17,12,L
 let lang='ru',t=words.ru,sourceName='',data=[],head=[],view=[],kind='flagged',page=0,err='',detail='',saveRows='',saveIssues='',serial=0;
 const batch=25;
 const q=v=>'"'+String(v).replaceAll('"','""')+'"';
-function compute(rows,a,b,mode){
+function compute(rows,a,b,mode,rowNumbers){
   if(a===''||b===''||a===b)throw Error('choose');
   const selected=rows.map(r=>[r[a],r[b]]);
   const values=selected.map(pair=>{
@@ -239,7 +239,7 @@ function compute(rows,a,b,mode){
   });
   const csv='SKU,price\n'+values.join('\n');
   const [annotated,issues]=engine({all:()=>[{json:{csv}}]});
-  const actual=parse(annotated.json.csv).slice(1).map((r,i)=>({no:i+2,sku:selected[i][0],price:selected[i][1],flags:r[3].split(';').filter(Boolean)}));
+  const actual=parse(annotated.json.csv).slice(1).map((r,i)=>({no:rowNumbers?.[i] ?? (i+2),sku:selected[i][0],price:selected[i][1],flags:r[3].split(';').filter(Boolean)}));
   const safe=s=>q(/^[\x00-\x20]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/u.test(s)?'\t'+s:s);
   const item=r=>r.no+','+safe(r.sku)+','+safe(r.price)+',';
   const output=(hdr,list)=>[hdr,...list,''].join('\r\n');
@@ -267,7 +267,9 @@ function prepare(raw){
   function guess(aliases){for(const k of aliases){let i=keys.indexOf(k);if(i>=0)return String(i)}return ''}
   return {names,records,a:guess(['sku','артикул','код товара','variant sku','item code','код','product code']),b:guess(['price','цена','variant price','цена продажи','цена, руб.','unit price','cost'])};
 }
-function loadCsv(raw,filename,decimal='.'){
+let sourceRowNumbers;
+function loadCsv(raw,filename,decimal='.',rowNumbers){
+  sourceRowNumbers=rowNumbers;
   data=[];head=[];sourceName=filename;$('options').hidden=true;$('decimal').value=decimal;
   try{
     const x=prepare(raw);
@@ -284,7 +286,7 @@ function loadCsv(raw,filename,decimal='.'){
 }
 function run(){
   try{
-    const r=compute(data,$('sku').value,$('price').value,$('decimal').value);
+    const r=compute(data,$('sku').value,$('price').value,$('decimal').value,sourceRowNumbers);
     view=r.actual;saveRows=r.annotated;saveIssues=r.issues;kind=view.some(x=>x.flags.length)?'flagged':'all';err='';page=0;
     $('error').hidden=true;$('result').hidden=false;$('details').hidden=false;render();
   }catch(e){error(e.message==='choose'?'choose':'structure')}
@@ -301,7 +303,7 @@ function render(){
   const conflicts=[...new Set(marked.filter(r=>r.flags.includes('price_conflict')).map(r=>r.sku.trim()))];
   $('summary').textContent=marked.length?t.intro+' · '+marked.length+' '+t.outOf+' '+view.length:t.clean+' · '+view.length;
   $('insight').textContent=$('decimal').value==='.'&&marked.some(x=>/^\d+,\d{1,2}$/.test(x.price.trim()))?t.decimalHint:conflicts.length?t.conflict+' '+conflicts[0].slice(0,45)+(conflicts.length>1?' (+'+(conflicts.length-1)+')':''):marked.length?t.summary:t.no;
-  $('details').textContent=sourceName?t.extra:t.tip;
+  $('details').textContent=sourceRowNumbers?t.xlsxRows:sourceName?t.extra:t.tip;
   for(const k in groups){
     let button=$(k);button.textContent=t[k];let count=document.createElement('b');count.textContent=groups[k].length;button.append(count);button.setAttribute('aria-pressed',String(k===kind));
   }
@@ -365,6 +367,213 @@ $('feedback-copy').onclick=async()=>{
   if(activeLang===lang)$('feedback-status').textContent=t[status];
 };
 loadCsv(example,'');change('ru');
+</script>
+<script>
+const sheetNamespace = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const relationshipNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const xlsxDecoder = new TextDecoder('utf-8', { fatal: true });
+const xlsxFailure = code => { throw Error(code || 'xlsxInvalid'); };
+
+function workbookArchive(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  const word = offset => view.getUint16(offset, true);
+  const wide = offset => view.getUint32(offset, true);
+  let end = bytes.length - 22;
+  const minimum = Math.max(0, end - 65535);
+  while (end >= minimum && (wide(end) !== 0x06054b50 || end + 22 + word(end + 20) !== bytes.length)) end--;
+  if (end < minimum || word(end + 4) || word(end + 6)) xlsxFailure();
+  const count = word(end + 10);
+  const start = wide(end + 16);
+  const directoryEnd = start + wide(end + 12);
+  if (!count || count > 1000 || word(end + 8) !== count || directoryEnd !== end) xlsxFailure();
+
+  const entries = new Map();
+  const names = new Set();
+  let cursor = start;
+  for (let i = 0; i < count; i++) {
+    if (cursor + 46 > directoryEnd || wide(cursor) !== 0x02014b50) xlsxFailure();
+    const nameEnd = cursor + 46 + word(cursor + 28);
+    const next = nameEnd + word(cursor + 30) + word(cursor + 32);
+    if (next > directoryEnd || word(cursor + 34)) xlsxFailure();
+    const name = xlsxDecoder.decode(bytes.subarray(cursor + 46, nameEnd));
+    if (!name || names.has(name.toLowerCase())) xlsxFailure();
+    if (/vbaProject|(^|\/)macrosheets\//i.test(name)) xlsxFailure('xlsxMacro');
+    names.add(name.toLowerCase());
+    entries.set(name, {
+      flags: word(cursor + 8),
+      method: word(cursor + 10),
+      compressed: wide(cursor + 20),
+      size: wide(cursor + 24),
+      offset: wide(cursor + 42),
+    });
+    cursor = next;
+  }
+  if (cursor !== directoryEnd) xlsxFailure();
+
+  async function xml(name, limit) {
+    const entry = entries.get(name);
+    if (!entry || entry.size > limit || entry.flags & 1 || ![0, 8].includes(entry.method)) xlsxFailure();
+    const offset = entry.offset;
+    if (offset + 30 > start || wide(offset) !== 0x04034b50 || word(offset + 8) !== entry.method) xlsxFailure();
+    const nameEnd = offset + 30 + word(offset + 26);
+    const begin = nameEnd + word(offset + 28);
+    if (begin + entry.compressed > start || xlsxDecoder.decode(bytes.subarray(offset + 30, nameEnd)) !== name) xlsxFailure();
+    const compressed = bytes.subarray(begin, begin + entry.compressed);
+    let stream = new Blob([compressed]).stream();
+    if (entry.method === 8) stream = stream.pipeThrough(new DecompressionStream('deflate-raw'));
+    const reader = stream.getReader();
+    const output = new Uint8Array(entry.size);
+    let read = 0;
+    try {
+      for (;;) {
+        const part = await reader.read();
+        if (part.done) break;
+        if (read + part.value.length > output.length) xlsxFailure();
+        output.set(part.value, read);
+        read += part.value.length;
+      }
+    } finally {
+      await reader.cancel();
+    }
+    if (read !== output.length) xlsxFailure();
+    const source = xlsxDecoder.decode(output);
+    if (/<!DOCTYPE|<!ENTITY/i.test(source)) xlsxFailure();
+    const doc = new DOMParser().parseFromString(source, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) xlsxFailure();
+    return doc;
+  }
+  return { has: name => entries.has(name), xml };
+}
+
+const xlsxNodes = (parent, name) => [...parent.getElementsByTagNameNS(sheetNamespace, name)];
+const xlsxChildren = (parent, name) => [...(parent?.children || [])]
+  .filter(child => child.namespaceURI === sheetNamespace && child.localName === name);
+function xlsxString(parent) {
+  const direct = xlsxChildren(parent, 't');
+  const styled = xlsxChildren(parent, 'r').flatMap(run => xlsxChildren(run, 't'));
+  return [...direct, ...styled].map(node => node.textContent).join('');
+}
+
+async function worksheetCsv(buffer) {
+  const zip = workbookArchive(buffer);
+  const types = await zip.xml('[Content_Types].xml', 256 * 1024);
+  if ([...types.querySelectorAll('[ContentType]')].some(node =>
+    /macroEnabled|vbaProject|macrosheet/i.test(node.getAttribute('ContentType')))) xlsxFailure('xlsxMacro');
+  const book = await zip.xml('xl/workbook.xml', 256 * 1024);
+  const id = xlsxNodes(book, 'sheet')[0]?.getAttributeNS(relationshipNamespace, 'id');
+  if (!id) xlsxFailure();
+  const links = await zip.xml('xl/_rels/workbook.xml.rels', 256 * 1024);
+  const matches = [...links.documentElement.children].filter(link => link.localName === 'Relationship' && link.getAttribute('Id') === id);
+  const link = matches[0];
+  const target = link?.getAttribute('Target');
+  if (matches.length !== 1 || link.getAttribute('TargetMode') === 'External' ||
+      link.getAttribute('Type') !== relationshipNamespace + '/worksheet' ||
+      !/^(?:\/xl\/)?worksheets\/[A-Za-z0-9_.-]+\.xml$/.test(target || '')) xlsxFailure();
+  const sheet = await zip.xml(target.startsWith('/') ? target.slice(1) : 'xl/' + target, 8 * 1024 * 1024);
+  if (xlsxNodes(sheet, 'f').length) xlsxFailure('xlsxFormula');
+  const shared = zip.has('xl/sharedStrings.xml')
+    ? xlsxNodes(await zip.xml('xl/sharedStrings.xml', 4 * 1024 * 1024), 'si').map(xlsxString)
+    : [];
+  const rows = xlsxNodes(sheet, 'row');
+  if (rows.length < 2 || rows.length > 10001 || rows[0].getAttribute('r') !== '1') xlsxFailure('xlsxHeaders');
+
+  function value(cell) {
+    if (!cell) return '';
+    const type = cell.getAttribute('t') || 'n';
+    const raw = xlsxChildren(cell, 'v')[0]?.textContent || '';
+    if (type === 'inlineStr') return xlsxString(xlsxChildren(cell, 'is')[0]);
+    if (type === 's') {
+      if (!/^\d+$/.test(raw) || Number(raw) >= shared.length) xlsxFailure();
+      return shared[Number(raw)];
+    }
+    if (type === 'n' || type === 'str') return raw;
+    xlsxFailure();
+  }
+  const columns = new Map();
+  for (const cell of xlsxChildren(rows[0], 'c')) {
+    const header = value(cell).trim().toLowerCase();
+    if (!['sku', 'price'].includes(header)) continue;
+    const key = /^([A-Z]{1,3})1$/.exec(cell.getAttribute('r'))?.[1];
+    if (!key || columns.has(header)) xlsxFailure('xlsxHeaders');
+    columns.set(header, key);
+  }
+  if (columns.size !== 2) xlsxFailure('xlsxHeaders');
+  const skuColumn = columns.get('sku');
+  const priceColumn = columns.get('price');
+  const csv = ['SKU,price'];
+  const rowNumbers = [];
+  let previousRow = 1;
+  for (const row of rows.slice(1)) {
+    const cells = new Map();
+    const rowNumber = row.getAttribute('r');
+    const number = Number(rowNumber);
+    if (!/^[1-9]\d*$/.test(rowNumber || '') || number <= previousRow || number > 1048576) xlsxFailure();
+    previousRow = number;
+    for (const cell of xlsxChildren(row, 'c')) {
+      const address = /^([A-Z]{1,3})([1-9]\d*)$/.exec(cell.getAttribute('r'));
+      if (!address || address[2] !== rowNumber) xlsxFailure();
+      const column = address[1];
+      if (column !== skuColumn && column !== priceColumn) continue;
+      if (cells.has(column)) xlsxFailure();
+      cells.set(column, cell);
+    }
+    const skuCell = cells.get(skuColumn);
+    const sku = value(skuCell);
+    const price = value(cells.get(priceColumn));
+    if (sku && !['s', 'inlineStr', 'str'].includes(skuCell.getAttribute('t'))) xlsxFailure('xlsxSkuText');
+    if (sku !== '' || price !== '') {
+      csv.push(q(sku) + ',' + q(price));
+      rowNumbers.push(number);
+    }
+  }
+  if (csv.length === 1) xlsxFailure('xlsxHeaders');
+  return { csv: csv.join('\n'), rowNumbers };
+}
+
+Object.assign(words.en, {
+  upload: 'Choose CSV or XLSX',
+  info: 'Drop one CSV or XLSX here. CSV up to 2 MB, XLSX up to 5 MB.',
+  xlsxFormula: 'The first worksheet contains a formula. Save a values-only copy for the audit.',
+  xlsxMacro: 'Macro-enabled workbooks are unsupported.',
+  xlsxHeaders: 'Use SKU and price headers on row 1 of the first worksheet, followed by up to 10,000 data rows.',
+  xlsxSkuText: 'Save populated SKU cells as text to preserve leading zeros.',
+  xlsxInvalid: 'Could not read this XLSX. Use one standard .xlsx workbook up to 5 MB.',
+  xlsxRows: 'The table and CSV reports use the original worksheet row numbers. Blank rows are skipped.',
+});
+Object.assign(words.ru, {
+  upload: 'Выбрать CSV или XLSX',
+  info: 'Перетащите один файл. CSV до 2 МБ, XLSX до 5 МБ.',
+  xlsxFormula: 'На первом листе есть формула. Для проверки сохраните копию со значениями.',
+  xlsxMacro: 'Книги с макросами не поддерживаются.',
+  xlsxHeaders: 'В первой строке первого листа нужны заголовки SKU и price, затем до 10 000 записей.',
+  xlsxSkuText: 'Сохраните артикулы как текст, чтобы сохранить ведущие нули.',
+  xlsxInvalid: 'Не удалось прочитать XLSX. Выберите стандартную книгу .xlsx до 5 МБ.',
+  xlsxRows: 'В таблице и выгруженных CSV указаны исходные номера строк листа. Пустые строки пропускаются.',
+});
+const csvFileInput = fileInput;
+fileInput = async files => {
+  const file = files[0];
+  if (!file || !/\.(xlsx|xlsm)$/i.test(file.name)) return csvFileInput(files);
+  const token = ++serial;
+  sourceName = file.name;
+  data = [];
+  head = [];
+  $('options').hidden = true;
+  meta();
+  if (/\.xlsm$/i.test(file.name)) { error('xlsxMacro'); return; }
+  if (files.length !== 1 || file.size > 5 * 1024 * 1024) { error('xlsxInvalid'); return; }
+  error('running');
+  try {
+    const { csv, rowNumbers } = await worksheetCsv(await file.arrayBuffer());
+    if (token === serial) loadCsv(csv, file.name, '.', rowNumbers);
+  } catch (cause) {
+    if (token === serial) error(Object.hasOwn(t, cause.message) ? cause.message : 'xlsxInvalid');
+  }
+};
+$('source').accept = '.csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+change(lang);
+
 </script>
 </body>
 </html>
