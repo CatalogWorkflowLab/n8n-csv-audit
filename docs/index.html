@@ -594,15 +594,24 @@ change(lang);
 
 </script>
 <script>const comparisonExample = ["SKU;price\n0017;10,00\n17;12,00\nA20;7,00\nB30;5,00\nD50;2,00\r\n","SKU;price\n0017;10.00\n17;13.50\nA20;8.00\nA20;9.00\nB30;5.00\nC40;4.50\r\n"];
-function comparisonPrices(csv) {
+function comparisonPrices(csv, side) {
   const input = prepare(csv);
   if (input.bad) throw Error('structure');
   if (input.a === '' || input.b === '') throw Error('columns');
   const prices = new Map();
-  for (const row of input.records) {
+  const names = input.names.map(name => name.toLowerCase());
+  const imageColumn = names.indexOf('image src');
+  const imageRowFields = new Set(['handle', 'image src', 'image position', 'image alt text']);
+  for (const [index, row] of input.records.entries()) {
     const sku = row[input.a].trim();
-    if (!sku) throw Error('sku');
     const value = row[input.b].trim();
+    if (!sku) {
+      throw Object.assign(Error('sku'), {
+        side, record: index + 1,
+        possibleImageOnly: imageColumn >= 0 && Boolean(row[imageColumn].trim())
+          && row.every((cell, column) => !cell.trim() || imageRowFields.has(names[column])),
+      });
+    }
     const match = /^(0|[1-9]\d*)(?:[.,](\d{1,2}))?$/.exec(value);
     if (!prices.has(sku)) prices.set(sku, new Set());
     prices.get(sku).add(match ? match[1] + '.' + (match[2] || '').padEnd(2, '0') : null);
@@ -611,8 +620,8 @@ function comparisonPrices(csv) {
 }
 
 function comparePriceLists(previousCsv, currentCsv, complete) {
-  const previous = comparisonPrices(previousCsv);
-  const current = comparisonPrices(currentCsv);
+  const previous = comparisonPrices(previousCsv, 'old');
+  const current = comparisonPrices(currentCsv, 'new');
   const rows = [];
   function addRow(sku, status, old, next) {
     const format = list => [...list].map(price => price ?? '[invalid]').join('|');
@@ -658,7 +667,9 @@ const comparisonWords = {
     empty: 'Choose both CSV files or load the example.', count: 'Report rows',
     cap: 'Showing the first 50 rows. The download includes the full report.',
     problem: 'Could not compare the files. Check the selected file and its CSV format.',
-    columns: 'Both CSV files need SKU and price columns.', sku: 'A row has no SKU. Fill it in before comparing.',
+    columns: 'Both CSV files need SKU and price columns.',
+    sku: (file, record) => `${file}, record ${record} after the header (excluding blank lines): SKU is empty. Check the record before comparing.`,
+    imageOnly: ' Check whether this is an image-only row. If it is, remove it from the comparison copy.',
   },
   ru: {
     title: 'Сравнить два прайса',
@@ -670,7 +681,9 @@ const comparisonWords = {
     empty: 'Выберите оба CSV или загрузите пример.', count: 'Строк в отчёте',
     cap: 'Показаны первые 50 строк. Скачивание включает весь отчёт.',
     problem: 'Не удалось сравнить файлы. Проверьте выбранный файл и формат CSV.',
-    columns: 'В обоих CSV нужны столбцы артикула и цены.', sku: 'В одной из строк нет артикула. Укажите его перед сравнением.',
+    columns: 'В обоих CSV нужны столбцы артикула и цены.',
+    sku: (file, record) => `${file}, запись ${record} после заголовка (без учёта пустых строк): нет артикула. Проверьте запись перед сравнением.`,
+    imageOnly: ' Проверьте, не содержит ли запись только фото. Если это так, удалите её из копии для сравнения.',
   },
 };
 
@@ -712,7 +725,13 @@ function renderComparison() {
     currentComparisonReport = comparisonReport(rows);
     $('compare-save').disabled = false;
   } catch (error) {
-    notice.textContent = ['columns', 'sku'].includes(error.message) ? labels[error.message] : labels.problem;
+    if (error.message === 'sku') {
+      const name = comparisonInputs[error.side].name;
+      const file = labels[error.side] + (name ? ` (${name})` : '');
+      notice.textContent = labels.sku(file, error.record) + (error.possibleImageOnly ? labels.imageOnly : '');
+    } else {
+      notice.textContent = error.message === 'columns' ? labels.columns : labels.problem;
+    }
   }
 }
 
@@ -723,7 +742,7 @@ async function setComparisonFile(side, file) {
     $('compare-full').checked = false;
   }
   if (side === 'new') $('compare-full').checked = false;
-  const pending = {};
+  const pending = { name: file?.name };
   comparisonInputs[side] = pending;
   renderComparison();
   try {
@@ -747,7 +766,9 @@ $('compare-example').onclick = () => {
   comparisonInputs = { old: { raw: comparisonExample[0] }, new: { raw: comparisonExample[1] } };
   renderComparison();
 };
-$('compare-save').onclick = () => download('price-list-comparison.csv', '\uFEFF' + currentComparisonReport, 'text/csv;charset=utf-8');
+$('compare-save').onclick = () => {
+  if (currentComparisonReport) download('price-list-comparison.csv', '\uFEFF' + currentComparisonReport, 'text/csv;charset=utf-8');
+};
 new MutationObserver(renderComparison).observe(document.documentElement, { attributeFilter: ['lang'] });
 renderComparison();
 </script>
