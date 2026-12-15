@@ -1,5 +1,7 @@
 # CSV catalog audit for n8n
 
+**Try a local CSV in n8n:** [Download the portable demo ZIP](https://github.com/CatalogWorkflowLab/n8n-csv-audit/releases/download/v0.1.0/n8n-csv-file-demo.zip). It includes the file-based workflow, a sample supplier CSV, and two reference reports.
+
 **Try the CSV audit:** [Open the browser demo](https://catalogworkflowlab.github.io/n8n-csv-audit/) · [Sample price list](docs/price-example.csv) · [Download the n8n workflow](https://raw.githubusercontent.com/CatalogWorkflowLab/n8n-csv-audit/main/workflow.json).
 
 In the sample, import the price column with a decimal comma. `0017` has two different prices and is flagged on both records. `17` is a separate SKU and passes. The browser demo lets you select columns and use decimal commas. The n8n workflow expects CSV text with `SKU`, `price`, and a decimal point.
