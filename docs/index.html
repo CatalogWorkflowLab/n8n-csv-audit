@@ -13,6 +13,12 @@ h1,h2,p{margin:0}h1{font-size:clamp(31px,5vw,45px);line-height:1.13;letter-spaci
 #drop{border:1px dashed #a7bfb2;background:#e9f2eb;border-radius:15px;padding:18px 21px;display:flex;align-items:center;flex-wrap:wrap;gap:14px}#drop.drag{outline:3px solid #0f8a72;background:#d9efe2}.file{min-width:0;flex:1 1 240px}.file p,.note,.details,footer,.small{color:#536861;font-size:13px}.file h2{overflow-wrap:anywhere}.file-icon{height:44px;width:39px;color:#0e7060}.right,.tools{gap:9px;flex-wrap:wrap}.plain{text-decoration:underline;text-underline-offset:4px;font-size:14px;font-weight:550;color:#15584d;padding:6px}.plain:hover{color:#071e1b}.note{display:flex;gap:6px;align-items:flex-start;margin:11px 0 21px}.note svg{width:16px;color:#1c705e}#options{display:flex;gap:14px;flex-wrap:wrap;margin:15px 0 0}#options label{flex:1 1 155px;min-width:0;font-size:13px;font-weight:620}select{display:block;width:100%;max-width:100%;margin-top:4px;border-radius:8px;padding:9px;background:white;border:1px solid #bdcfc7;font-weight:450;font-size:14px}.panel{background:#fff;border:1px solid #dbe4dd;border-radius:16px;box-shadow:0 4px 16px #18332204;overflow:hidden}.summary{padding:19px 22px;align-items:center;flex-wrap:wrap}.summary h2{font-size:22px;line-height:1.25}.summary p{font-size:14px;color:#566b65;padding-top:5px}.scope{gap:21px;padding:0 22px;flex-wrap:wrap}.scope button{position:relative;font-size:14px;padding:10px 0 13px;font-weight:590;color:#546a64}.scope button[aria-pressed=true]{color:#005c50}.scope button[aria-pressed=true]:after{content:'';position:absolute;left:0;bottom:0;right:0;height:3px;background:#137463;border-radius:3px}.scope b{font-weight:670;padding:1px 6px;background:#edf2f0;margin-left:5px;border-radius:5px;font-size:12px}.scope button:first-child b{background:#fff0d9;color:#884208}
 table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;table-layout:fixed}td,th{padding:12px 15px;vertical-align:middle;border-top:1px solid #e8eeea;overflow-wrap:anywhere}td:first-child,th:first-child{padding-left:22px;width:12%;color:#60736d}td:nth-child(2),td:nth-child(3){font-family:ui-monospace,Consolas,monospace;font-size:14px}th:nth-child(2){width:22%}th:nth-child(3){width:19%}th{font-size:12px;color:#546a61;font-weight:650;background:#f5f8f6}.flag{font-size:13px;line-height:1.35;padding:4px 9px;display:inline-flex;align-items:center;gap:6px;border-radius:7px;font-weight:570;background:#ffefcd;color:#814605;margin:1px 4px 1px 0}.flag:before{content:'';width:6px;height:6px;flex-shrink:0;background:currentColor;border-radius:50%}.flag.good{background:#def4e9;color:#106349}.flag.bad{background:#fce9e5;color:#a23923}.pager{padding:11px 22px;display:flex;gap:13px;align-items:center;justify-content:flex-end;border-top:1px solid #e4ebe7;font-size:14px}#empty,#error{padding:20px 22px}#error{border:1px solid #edb5a9;background:#fff3f0;border-radius:10px;color:#843321}.details{margin:11px 0 20px}.automation{display:flex;align-items:center;justify-content:space-between;gap:15px;background:#103e37;color:white;border-radius:15px;padding:20px 23px;flex-wrap:wrap}.automation p{color:#cae4dc;max-width:620px;font-size:14px;margin-top:4px}.automation .act{color:#135c4c}.automation .row{flex-wrap:wrap}footer{padding:19px 0 32px;flex-wrap:wrap}
 @media(max-width:700px){header{padding:13px 0}.brand{font-size:15px}.brand svg{width:29px;height:29px}.langs button{min-width:34px;padding:5px 8px}.intro{padding:22px 0 16px}.intro p{font-size:14px}.intro .act{width:100%;padding:11px 14px}#drop{padding:13px;gap:8px 12px}.file{flex:1 1 185px}.file h2{font-size:15px}.file-icon{height:34px;width:27px}.file p{font-size:12px}.note{font-size:12px;margin-bottom:14px}.summary{padding:15px 13px 5px;gap:12px}.summary h2{font-size:19px}.summary p{font-size:13px}.tools{width:100%;gap:8px}.tools .act{flex:1;padding:9px 6px;min-height:40px;font-size:13px}.scope{gap:6px 13px;padding:5px 13px 0}.scope button{font-size:13px}.scope b{margin-left:4px;padding:1px 4px}.act svg{width:17px}.flag{font-size:12px;padding:4px 6px;gap:4px;margin:2px 0}.flag:before{display:none}td,th,td:first-child,th:first-child{padding:9px 5px;font-size:12px}td:nth-child(2),td:nth-child(3){font-size:12px}td:first-child,th:first-child{padding-left:10px;width:10%}th:nth-child(2){width:21%}th:nth-child(3){width:20%}th:last-child,td:last-child{padding-right:9px}.automation{padding:16px}.automation .act{width:100%}#options{gap:8px}.pager{padding:9px 10px}.details{font-size:12px}footer{gap:9px}}
+@media (max-width: 700px) {
+  #price-cost:not([hidden]) ~ #compare-table :is(th, td):first-child {
+    width: 18%;
+    padding-inline: 5px;
+  }
+}
 </style>
 </head>
 <body>
@@ -83,6 +89,19 @@ SOFTWARE.
     <button class="act primary" type="button" id="compare-save" data-compare="save" disabled></button>
   </div>
   <p class="details" id="compare-summary" role="status"></p>
+  <div id="price-cost" class="file" hidden style="margin:14px 0;padding:12px;border:1px solid #cddbd3;border-radius:12px">
+    <div class="langs" role="group" style="float:right">
+      <button type="button" id="price-cost-ru" aria-label="Русский">RU</button>
+      <button type="button" id="price-cost-en" aria-label="English">EN</button>
+    </div>
+    <h2 id="price-cost-title" data-practice="title"></h2>
+    <p class="details" data-practice="instructions"></p>
+    <p class="details" id="price-cost-state"></p>
+    <div class="intro-actions" style="margin-top:10px">
+      <button class="act" type="button" id="price-cost-replace" data-practice="replace"></button>
+      <button class="act" type="button" id="price-cost-reset" data-practice="reset"></button>
+    </div>
+  </div>
   <table id="compare-table" hidden>
     <thead><tr><th scope="col">SKU</th><th scope="col" data-compare="status"></th><th scope="col" data-compare="oldPrice"></th><th scope="col" data-compare="newPrices"></th></tr></thead>
     <tbody id="compare-rows"></tbody>
@@ -712,11 +731,13 @@ const comparisonWords = {
 
 let comparisonInputs = {};
 let comparingExample = false;
+let priceCostStep = '';
 let currentComparisonReport = '';
 
 function renderComparison() {
   const labels = comparisonWords[document.documentElement.lang];
   document.querySelectorAll('[data-compare]').forEach(el => el.textContent = labels[el.dataset.compare]);
+  renderPriceCostPractice();
   const old = comparisonInputs.old;
   const next = comparisonInputs.new;
   $('compare-save').disabled = true;
@@ -765,6 +786,7 @@ function renderComparison() {
 async function setComparisonFile(side, file) {
   if (comparingExample) {
     comparingExample = false;
+    priceCostStep = '';
     comparisonInputs = {};
     $('compare-full').checked = false;
   }
@@ -787,6 +809,7 @@ for (const side of ['old', 'new']) {
 $('compare-full').checked = false;
 $('compare-full').onchange = renderComparison;
 $('compare-example').onclick = () => {
+  priceCostStep = '';
   for (const side of ['old', 'new']) $('compare-' + side).value = '';
   comparingExample = true;
   $('compare-full').checked = false;
@@ -796,8 +819,80 @@ $('compare-example').onclick = () => {
 $('compare-save').onclick = () => {
   if (currentComparisonReport) download('price-list-comparison.csv', '\uFEFF' + currentComparisonReport, 'text/csv;charset=utf-8');
 };
+const priceCostWords = {
+  en: {
+    title: 'Price vs. cost',
+    instructions: 'Practice with sample CSVs. The previous file has a retail price and a cost. Replace it with the cost-only copy, then download the report.',
+    blocked: 'Previous: old.csv (SKU, price, cost). Latest: new-cost.csv (SKU, cost).',
+    corrected: 'Previous: old-cost.csv (SKU, cost). Latest: new-cost.csv (SKU, cost).',
+    replace: 'Use the cost-only copy',
+    reset: 'Reset practice',
+  },
+  ru: {
+    title: 'Цена и себестоимость',
+    instructions: 'Попробуйте на тестовых CSV. В предыдущем файле есть розничная цена и себестоимость. Замените его копией с одной себестоимостью и скачайте отчёт.',
+    blocked: 'Предыдущий: old.csv (SKU, price, cost). Новый: new-cost.csv (SKU, cost).',
+    corrected: 'Предыдущий: old-cost.csv (SKU, cost). Новый: new-cost.csv (SKU, cost).',
+    replace: 'Использовать копию с cost',
+    reset: 'Начать пример заново',
+  },
+};
+
+function renderPriceCostPractice() {
+  const guide = $('price-cost');
+  if (guide.hidden !== false) return;
+  const language = document.documentElement.lang;
+  const labels = priceCostWords[language];
+  for (const item of guide.querySelectorAll('[data-practice]')) item.textContent = labels[item.dataset.practice];
+  for (const option of ['ru', 'en']) {
+    $('price-cost-' + option).setAttribute('aria-pressed', String(language === option));
+  }
+  $('price-cost-state').textContent = labels[priceCostStep] ?? '';
+  $('price-cost-replace').disabled = priceCostStep !== 'blocked';
+}
+
+function startPriceCostPractice() {
+  for (const side of ['old', 'new']) $('compare-' + side).value = '';
+  $('compare-full').checked = false;
+  comparingExample = true;
+  priceCostStep = 'blocked';
+  comparisonInputs = {
+    old: { name: 'old.csv', raw: 'SKU,price,cost\n0017,12.00,8.00' },
+    new: { name: 'new-cost.csv', raw: 'SKU,cost\n0017,9.00' },
+  };
+  renderComparison();
+}
+
+function openPriceCostFromHash() {
+  const active = location.hash === '#price-cost';
+  $('price-cost').hidden = !active;
+  if (!active) {
+    if (priceCostStep) {
+      comparisonInputs = {};
+      comparingExample = false;
+      priceCostStep = '';
+      $('compare-full').checked = false;
+      renderComparison();
+    }
+    return;
+  }
+  change('en');
+  startPriceCostPractice();
+  requestAnimationFrame(() => $('compare').scrollIntoView({block: 'start'}));
+}
+
+$('price-cost-reset').onclick = startPriceCostPractice;
+$('price-cost-replace').onclick = () => {
+  if (priceCostStep !== 'blocked') return;
+  comparisonInputs.old = { name: 'old-cost.csv', raw: 'SKU,cost\n0017,8.00' };
+  priceCostStep = 'corrected';
+  renderComparison();
+};
+for (const option of ['ru', 'en']) $('price-cost-' + option).onclick = () => change(option);
 new MutationObserver(renderComparison).observe(document.documentElement, { attributeFilter: ['lang'] });
-renderComparison();
+window.addEventListener('hashchange', openPriceCostFromHash);
+if (location.hash === '#price-cost') openPriceCostFromHash();
+else renderComparison();
 </script>
 </body>
 </html>
