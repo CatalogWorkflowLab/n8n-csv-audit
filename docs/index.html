@@ -630,9 +630,11 @@ function comparisonPrices(csv, side) {
   if (input.priceColumns.length > 1) {
     throw Object.assign(Error('ambiguousPrice'), { side, columns: input.priceColumns });
   }
+  const names = input.names.map(name => name.toLowerCase());
+  const hasWooCommercePrice = ['cost of goods', 'regular price', 'sale price'].some(name => names.includes(name));
+  if (names.includes('sku') && hasWooCommercePrice) throw Error('wooColumns');
   if (input.a === '' || input.b === '') throw Error('columns');
   const prices = new Map();
-  const names = input.names.map(name => name.toLowerCase());
   const imageColumn = names.indexOf('image src');
   const imageRowFields = new Set(['handle', 'image src', 'image position', 'image alt text']);
   let invalidPriceRows = 0;
@@ -651,12 +653,14 @@ function comparisonPrices(csv, side) {
     if (!prices.has(sku)) prices.set(sku, new Set());
     prices.get(sku).add(match ? match[1] + '.' + (match[2] || '').padEnd(2, '0') : null);
   }
-  return { prices, invalidPriceRows };
+  const priceKind = names[input.b] === 'cost' ? 'cost' : 'price';
+  return { prices, invalidPriceRows, priceKind };
 }
 
 function comparePriceLists(previousCsv, currentCsv, complete) {
-  const { prices: previous, invalidPriceRows: previousInvalid } = comparisonPrices(previousCsv, 'old');
-  const { prices: current, invalidPriceRows: currentInvalid } = comparisonPrices(currentCsv, 'new');
+  const { prices: previous, invalidPriceRows: previousInvalid, priceKind: previousKind } = comparisonPrices(previousCsv, 'old');
+  const { prices: current, invalidPriceRows: currentInvalid, priceKind: currentKind } = comparisonPrices(currentCsv, 'new');
+  if (previousKind !== currentKind) throw Error('priceKindMismatch');
   const rows = [];
   function addRow(sku, status, old, next) {
     const format = list => [...list].map(price => price ?? '[invalid]').join('|');
@@ -704,6 +708,8 @@ const comparisonWords = {
     cap: 'Showing the first 50 rows. The download includes the full report.',
     problem: 'Could not compare the files. Check the selected file and its CSV format.',
     columns: 'Both CSV files need SKU and price columns.',
+    wooColumns: 'For WooCommerce, use the same price field in both UTF-8 CSV copies. Keep each variation’s SKU as text so 0017 and 17 stay different. Alongside SKU, keep only Cost of goods as cost, or Regular price or Sale price as price. If Cost of goods is missing and you need costs, use confirmed purchase records.',
+    priceKindMismatch: 'One CSV uses cost and the other uses a price column. Replace one file so both contain the same measure. Use cost in both files for purchase costs or price in both for selling prices.',
     ambiguousPrice: (file, columns) => `${file}: multiple price columns: ${columns.map(name => `“${name}”`).join(', ')}. In a copy of this CSV, keep only the price column you want to compare or rename the others. Then choose the corrected file.`,
     width: (file, record) => `${file}, record ${record} after the header (excluding blank lines): the field count differs from the header. Fix the record before comparing.`,
     invalidPrices: count => `Input records with a price to check: ${count}. Review these prices before using the report.`,
@@ -721,6 +727,8 @@ const comparisonWords = {
     cap: 'Показаны первые 50 строк. Скачивание включает весь отчёт.',
     problem: 'Не удалось сравнить файлы. Проверьте выбранный файл и формат CSV.',
     columns: 'В обоих CSV нужны столбцы артикула и цены.',
+    wooColumns: 'Для WooCommerce выберите одно и то же поле в обеих копиях CSV в UTF-8. Сохраните SKU вариаций как текст, чтобы 0017 и 17 остались разными. Рядом с SKU оставьте только Cost of goods под именем cost либо Regular price или Sale price под именем price. Если нужна себестоимость, а Cost of goods нет, возьмите её из подтверждённых закупочных документов.',
+    priceKindMismatch: 'В одном CSV указан столбец cost, в другом — столбец цены. Замените один файл, чтобы в обоих был один и тот же показатель. Для себестоимости используйте cost в обоих файлах, для цены продажи — price в обоих.',
     ambiguousPrice: (file, columns) => `${file}: несколько столбцов с ценой: ${columns.map(name => `«${name}»`).join(', ')}. В копии CSV оставьте только столбец цены, который нужно сравнить, или переименуйте остальные. Затем выберите исправленный файл.`,
     width: (file, record) => `${file}, запись ${record} после заголовка (без учёта пустых строк): число полей не совпадает с заголовком. Исправьте запись перед сравнением.`,
     invalidPrices: count => `Записей с ценой, требующей проверки: ${count}. Проверьте эти цены перед использованием отчёта.`,
@@ -777,8 +785,10 @@ function renderComparison() {
       notice.textContent = error.message === 'ambiguousPrice'
         ? labels.ambiguousPrice(file, error.columns)
         : labels[error.message](file, error.record) + (error.possibleImageOnly ? labels.imageOnly : '');
+    } else if (error.message === 'wooColumns' || error.message === 'columns' || error.message === 'priceKindMismatch') {
+      notice.textContent = labels[error.message];
     } else {
-      notice.textContent = error.message === 'columns' ? labels.columns : labels.problem;
+      notice.textContent = labels.problem;
     }
   }
 }
