@@ -52,7 +52,7 @@ SOFTWARE.
 <div id="options" hidden><label><span data-t="skuLabel"></span><select id="sku"></select></label><label><span data-t="priceLabel"></span><select id="price"></select></label><label><span data-t="sep"></span><select id="decimal"><option value="." data-t="point"></option><option value="," data-t="comma"></option></select></label></div>
 <div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span data-t="privacy"></span></div>
 <div id="error" role="alert" hidden></div>
-<section class="panel" id="result"><div class="summary row"><div><h2 id="summary" aria-live="polite"></h2><p id="insight"></p></div>
+<section class="panel" id="result"><div class="summary row" id="video-example"><div><h2 id="summary" aria-live="polite"></h2><p id="insight"></p></div>
 <div class="tools"><button class="act" id="save"><svg aria-hidden="true"><use href="#down"/></svg><span data-t="report"></span></button><button class="act" id="allcsv"><svg aria-hidden="true"><use href="#down"/></svg><span data-t="allcsv"></span></button></div></div>
 <div id="filters" class="scope"><button id="flagged"></button><button id="all"></button><button id="ok"></button></div>
 <table><thead><tr><th>№</th><th data-t="sku"></th><th data-t="price"></th><th data-t="finding"></th></tr></thead><tbody id="rows"></tbody></table><div id="empty" hidden></div>
@@ -384,7 +384,16 @@ $('feedback-copy').onclick=async()=>{
   catch{status='feedbackCopyFailed'}
   if(activeLang===lang)$('feedback-status').textContent=t[status];
 };
-loadCsv(example,'');change('ru');
+if (location.hash === '#video-example') {
+  $('video-sample').click();
+  change('en');
+  const feedback = $('feedback');
+  $('filters').before(feedback);
+  feedback.open = true;
+  requestAnimationFrame(() => $('video-example').scrollIntoView());
+} else {
+  loadCsv(example,'');change('ru');
+}
 </script>
 <script>
 const sheetNamespace = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
